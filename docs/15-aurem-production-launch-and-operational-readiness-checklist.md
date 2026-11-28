@@ -90,8 +90,8 @@ The remaining deliverables are grouped into 4 distinct operational pillars:
   - Auto-dispatch SMS on courier handover with Steadfast tracking code.
 - [ ] **Checkout Abuse & Spam Shield (Rate Limiting):**
   - Implement IP and phone rate-limiting on `POST /api/orders` (maximum 3 orders per 10 minutes per IP/phone) to stop bot attacks and inventory cart-locking.
-- [ ] **Technical SEO & Sitemap Generation:**
-  - Create `src/app/robots.ts` and dynamic `src/app/sitemap.ts` to index luxury/gadget products while shielding `/admin/**` routes.
+- [x] **Technical SEO & Sitemap Generation:**
+  - Created `src/app/robots.ts` and dynamic `src/app/sitemap.ts` to index active products and collections while shielding `/admin/**` routes.
 - [ ] **Steadfast Delivery Webhook Endpoint:**
   - Create `src/app/api/webhooks/steadfast/route.ts` to receive real-time courier callbacks and automatically update order statuses to `DELIVERED` or `RETURNED`.
 

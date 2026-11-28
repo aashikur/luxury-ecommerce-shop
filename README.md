@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Aurem — Enterprise E-Commerce Platform
 
-## Getting Started
+> **High-Performance, Config-Driven Single-Tenant E-Commerce Boilerplate**  
+> Built with **Next.js 16 (App Router + Turbopack)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **MongoDB Atlas (Mongoose)**, **Better Auth**, and **Cloudflare R2**.
 
-First, run the development server:
+**Live Performance Benchmark (Ubuntu VPS + Nginx HTTP/2 + Gzip + `sharp`):**
+- **Desktop Lighthouse:** `100 / 100`
+- **Mobile Lighthouse:** `96 – 98 / 100`
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Core Architecture & Features
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+* **4-Tier Clean Architecture:** Transport (`src/app/api/**`) $\rightarrow$ Domain Services (`src/services/**`) $\rightarrow$ Persistence (`src/models/**`) $\rightarrow$ Adapters (`src/lib/**`). Zero internal `fetch()` loops in Server Components.
+* **Next.js 16 Split-Caching & `bf-cache`:** Tagged `unstable_cache` (`products`, `store-config`) for near-0ms storefront rendering, `force-dynamic` + `no-store` for `/admin/**`, `/checkout`, and `/account`, and dual `revalidateTag` + `revalidatePath` invalidation.
+* **Bangladesh E-Commerce Engine:**
+  * 3-field Guest COD Checkout (Name, 11-digit BD mobile, Delivery Address).
+  * 3-Zone Delivery Logistics (`INSIDE_DHAKA` ৳70, `DHAKA_SUBURBS` ৳100, `OUTSIDE_DHAKA` ৳130) with free-shipping threshold support.
+  * 1-Click Steadfast Courier consignment dispatch (`src/services/courier.service.ts`).
+  * Server-authoritative pricing & atomic stock decrement (`{ 'variants.stock': { $gte: qty } }`).
+* **Zero-Dep Media Pipeline:** Client-side HTML5 canvas compression (`< 200KB` WebP) $\rightarrow$ Cloudflare R2 (`$0` egress) $\rightarrow$ Server-side `sharp` responsive viewport sizing.
+* **Admin Dashboard & RBAC:** Better Auth multi-role protection (`SUPER_ADMIN`, `ADMIN`, `MODERATOR`) with Edge middleware shielding `/admin/**`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## Tech Stack
 
-To learn more about Next.js, take a look at the following resources:
+| Layer | Technology |
+| :--- | :--- |
+| **Framework** | Next.js 16.4.5 (App Router, Turbopack), React 19, TypeScript |
+| **Styling** | Tailwind CSS v4, Lucide Icons |
+| **Database** | MongoDB Atlas (Mongoose 9 singleton with `globalThis` pool) |
+| **Authentication** | Better Auth (RBAC + Edge Middleware) |
+| **Media Storage** | Cloudflare R2 (AWS S3 SDK) & Cloudinary |
+| **Deployment** | Ubuntu VPS, PM2, Nginx Reverse Proxy (HTTP/2 + Gzip + SSL), `sharp` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Getting Started (Local Development)
 
-## Deploy on Vercel
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+2. **Configure environment variables:**
+   Create `.env` in the root directory with your MongoDB URI, Better Auth secret, Cloudflare R2 keys, and Steadfast Courier credentials.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+3. **Seed database (optional):**
+   ```bash
+   npm run db:seed
+   ```
+
+4. **Run development server:**
+   ```bash
+   npm run dev
+   ```
+   Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+---
+
+## Documentation & Engineering Playbooks
+
+All architecture specs, API contracts, and operational runbooks live in `docs/`:
+
+* **Master Index & Protocol:** [docs/00-how-to-notes.md](docs/00-how-to-notes.md)
+* **7-Step Pipeline & Scope:** [docs/pipeline/scope.md](docs/pipeline/scope.md)
+* **Next.js 16 Caching & Revalidation:** [docs/11-nextjs-caching-ssg-dynamic-rendering-and-revalidation.md](docs/11-nextjs-caching-ssg-dynamic-rendering-and-revalidation.md)
+* **Production Launch Audit:** [docs/15-aurem-production-launch-and-operational-readiness-checklist.md](docs/15-aurem-production-launch-and-operational-readiness-checklist.md)
+* **VPS Deployment & 100/100 Performance Playbook:** [docs/16-vps-deployment-and-performance-optimization-playbook.md](docs/16-vps-deployment-and-performance-optimization-playbook.md)

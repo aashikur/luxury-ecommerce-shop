@@ -7,3 +7,5 @@ export * from './badge';
 export * from './table';
 export * from './breadcrumb';
 export * from './table-pagination';
+export * from './skeleton';
+export * from './dialog';

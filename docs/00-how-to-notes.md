@@ -38,6 +38,7 @@ To prevent confusion between **CR-Locked Production Rules**, **Domain Specificat
 
 ### Tier 5: Production Hardening & Launch Sign-Off
 * `docs/15-aurem-production-launch-and-operational-readiness-checklist.md` — Aurem 1M followers & 100–200 daily orders comprehensive launch audit, 14-day roadmap, and cross-department operational readiness guide.
+* `docs/16-vps-deployment-and-performance-optimization-playbook.md` — Zero-downtime Ubuntu VPS deployment, Nginx HTTP/2, Gzip, Two-Tier Image Sizing (sharp), and 98-100/100 Lighthouse performance playbook.
 * `docs/PRODUCTION_CHECKLIST.md` — Pre-launch Step 7 verification checklist & AI review format.
 
 ---

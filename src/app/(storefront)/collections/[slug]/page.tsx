@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -283,17 +283,19 @@ export default async function CollectionPage({
                 </Link>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                {sc.products.map((product, idx) => (
-                  <ProductCard
-                    key={String(product._id)}
-                    product={product}
-                    index={idx}
-                    accentColor={branding.colors?.accent}
-                    showAddToCart={config?.features?.showCardAddToCart}
-                  />
-                ))}
-              </div>
+              <Suspense fallback={<div className="h-64 bg-zinc-100 animate-pulse rounded-lg" />}>
+                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                  {sc.products.map((product, idx) => (
+                    <ProductCard
+                      key={String(product._id)}
+                      product={product}
+                      index={idx}
+                      accentColor={branding.colors?.accent}
+                      showAddToCart={config?.features?.showCardAddToCart}
+                    />
+                  ))}
+                </div>
+              </Suspense>
             </div>
           ))}
         </section>

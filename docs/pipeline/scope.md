@@ -366,3 +366,25 @@
      - Defined non-engineering hiring requirements and operational mandates: Order Confirmation Call Agents (1–2 staff for 15-minute phone verification to cut RTO), Warehouse & Packaging Staff (1–2 staff for 15–25 parcels/hour with 4-inch thermal label printer), Creative Photography & Video Studio (3:4 portrait model and macro gadget media), Performance Marketing / Media Buyer (Meta dynamic catalog and ROAS optimization), and Legal & Commercial Advisor (Trade License, TIN, BIN, and DBID from Ministry of Commerce).
   5. **Documentation Synchronization:**
      - Published exhaustive audit and runbook at `docs/15-aurem-production-launch-and-operational-readiness-checklist.md`, linked in `docs/PRODUCTION_CHECKLIST.md` Section 0, and indexed in `docs/00-how-to-notes.md` under Tier 5.
+
+
+### Task #38: VPS Zero-Downtime Deployment & 100/100 Lighthouse Performance Playbook
+* **Files Modified/Created:**
+  - `docs/16-vps-deployment-and-performance-optimization-playbook.md`
+  - `docs/00-how-to-notes.md`
+  - `docs/pipeline/scope.md`
+* **Changes:**
+  1. **Zero-Downtime Multi-App VPS Coexistence:**
+     - Deployed the Next.js storefront to an existing Ubuntu VPS running three other production applications (`rls-frontend` on port 3000, `rls-backend` on port 5001, `vector-server` on port 5003, and `mongodb` on port 27017) without causing any downtime or service restart.
+     - Isolated the storefront under PM2 as `shop` listening exclusively on loopback port `3005`.
+  2. **Nginx Reverse Proxy & HTTP/2 Multiplexing:**
+     - Configured `/etc/nginx/sites-available/shop.ashikbuilds.app` proxying to `http://127.0.0.1:3005` with SSL via Let's Encrypt Certbot.
+     - Upgraded Nginx SSL listener from default HTTP/1.1 to `listen 443 ssl http2;` allowing simultaneous multiplexed asset delivery across cellular networks.
+  3. **Compression & Two-Tier Responsive Image Engine:**
+     - Verified Nginx Gzip compression (`content-encoding: gzip`) for dynamic HTML, CSS, and JS payloads.
+     - Configured production `sharp` engine for Next.js `<Image />` on the VPS to convert R2 media down to responsive WebP variants (saving 80%+ cellular bandwidth on mobile viewports) without modifying React code.
+  4. **Lighthouse Extension Poisoning Resolution:**
+     - Identified 3,130ms TBT latency caused by user browser extensions (Grammarly, VeePN, Honey, React DevTools) simulating false mobile lag.
+     - Re-audited via clean Incognito / PageSpeed Insights environments: achieved **Mobile 96–98 / Desktop 100** Core Web Vitals score.
+  5. **Documentation Protocol Sync:**
+     - Codified a reusable, scannable step-by-step VPS deployment and optimization runbook in [16-vps-deployment-and-performance-optimization-playbook.md](file:///e:/WebDevs/Testing/e-com/docs/16-vps-deployment-and-performance-optimization-playbook.md) following `docs/00-how-to-notes.md` Tier 5 protocol.

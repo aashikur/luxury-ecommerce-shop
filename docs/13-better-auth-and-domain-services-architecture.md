@@ -66,7 +66,18 @@
 
 ---
 
-## 4. Official Docs & Sources
+## 4. App Router Resilience, SEO & Lean Shared Primitives (Anti-Over-Engineering)
+
+Instead of adding redundant `features/*/services/` or `server/repositories/` layers on top of Mongoose, the architecture stays lean with four targeted additions:
+
+* **`src/app/not-found.tsx` & `src/app/error.tsx`:** Root-level HTTP 404 and React error recovery boundary so runtime failures never crash the entire shell or leak stack traces.
+* **`src/app/robots.ts` & `src/app/sitemap.ts`:** Native App Router crawler governance shielding `/admin/`, `/api/`, `/auth/`, `/checkout/`, `/account/`, and faceted query URLs, while dynamically indexing active products and collections via parallel `.lean()` + `.select()` queries.
+* **`src/schemas/checkout.schema.ts`:** Dependency-free shared TypeScript validation (Bangladeshi 11-digit mobile regex + 3-zone delivery enum) reusable across both client forms and API route handlers.
+* **`src/components/ui/dialog.tsx` & `src/components/ui/skeleton.tsx`:** Minimal, accessible UI primitives exported through `src/components/ui/index.ts`.
+
+---
+
+## 5. Official Docs & Sources
 
 * [Better Auth Official Documentation](https://www.better-auth.com/docs)
 * [Better Auth Next.js Integration Guide](https://www.better-auth.com/docs/integrations/next)
