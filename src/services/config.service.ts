@@ -217,7 +217,7 @@ export function getDefaultStoreConfig(): Partial<IStoreConfig> {
     features: {
       capiEnabled: false,
       tiktokPixelEnabled: false,
-      gtmEnabled: true,
+      gtmEnabled: false,
       clarityEnabled: false,
       smartCheckoutEnabled: true,
       courierAutoBooking: false,
@@ -270,6 +270,14 @@ export const getPublicStoreConfig = unstable_cache(
     // Sanitize sensitive secrets before delivering to public storefront
     const sanitized = {
       ...raw,
+      tracking: {
+        metaPixelId: raw.tracking?.metaPixelId || '',
+        metaTestEventCode: raw.tracking?.metaTestEventCode || '',
+        gtmId: raw.tracking?.gtmId || '',
+        ga4MeasurementId: raw.tracking?.ga4MeasurementId || '',
+        clarityProjectId: raw.tracking?.clarityProjectId || '',
+        tiktokPixelId: raw.tracking?.tiktokPixelId || '',
+      },
       courier: {
         provider: raw.courier?.provider || 'STEADFAST',
         fraudCheck: {

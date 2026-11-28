@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { apiSuccess, apiError } from '@/lib/api-response';
+import { requireAdminSession } from '@/lib/auth-guard';
 import {
   getProductBySlug,
   getProductById,
@@ -40,6 +41,9 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
  */
 export async function PUT(request: NextRequest, { params }: RouteParams) {
   try {
+    const authCheck = await requireAdminSession(request, ['SUPER_ADMIN', 'ADMIN']);
+    if (!authCheck.authorized) return authCheck.response;
+
     const { slug } = await params;
     const body = await request.json();
 
@@ -59,8 +63,11 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 /**
  * DELETE: Remove product by slug or id and cascade R2 storage purge
  */
-export async function DELETE(_request: NextRequest, { params }: RouteParams) {
+export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
+    const authCheck = await requireAdminSession(request, ['SUPER_ADMIN', 'ADMIN']);
+    if (!authCheck.authorized) return authCheck.response;
+
     const { slug } = await params;
     const result = await deleteProduct(slug, 'ADMIN');
 

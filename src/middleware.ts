@@ -3,10 +3,10 @@ import { NextRequest, NextResponse } from 'next/server';
 /**
  * Next.js Edge Middleware for Administrative Route Shielding
  *
- * NOTE: Auth guard is temporarily toggled OFF (permissive mode) per development request.
- * Set ENABLE_AUTH_GUARD='true' in .env.local to activate edge-level credential protection.
+ * Auth guard is ENABLED by default for both development and production.
+ * Set ENABLE_AUTH_GUARD='false' in .env.local only if temporary permissive mode is needed.
  */
-const AUTH_GUARD_ENABLED = process.env.ENABLE_AUTH_GUARD === 'true';
+const AUTH_GUARD_ENABLED = process.env.ENABLE_AUTH_GUARD !== 'false';
 
 export async function middleware(request: NextRequest) {
   // If Edge Auth enforcement is inactive, allow seamless access to operations

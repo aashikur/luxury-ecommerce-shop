@@ -1,10 +1,13 @@
 import { NextRequest } from 'next/server';
 import { apiSuccess, apiError } from '@/lib/api-response';
+import { requireAdminSession } from '@/lib/auth-guard';
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import {
   createOrder,
   createManualAdminOrder,
   deleteOrder,
   getOrdersList,
+  normalizeBDPhone,
   updateOrderStatus,
   updateOrderDetails,
 } from '@/services/order.service';
@@ -19,8 +22,11 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
 
-    // Support manual order creation from Admin Dashboard
+    // Support manual order creation from Admin Dashboard (requires Staff Session)
     if (body.isManualOrder) {
+      const authCheck = await requireAdminSession(request, ['SUPER_ADMIN', 'ADMIN', 'MODERATOR']);
+      if (!authCheck.authorized) return authCheck.response;
+
       const result = await createManualAdminOrder({
         customerName: body.customerName,
         customerEmail: body.customerEmail,
@@ -46,7 +52,48 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const result = await createOrder(body);
+    // Anti-spam rate limit for public guest checkout (5 orders / 15 min per IP, 4 per phone)
+    const clientIp = getClientIp(request);
+    const ipLimit = await checkRateLimit(`checkout:ip:${clientIp}`, 5, 900);
+    if (!ipLimit.allowed) {
+      const res = apiError(
+        'Too many order attempts. Please wait a few minutes before trying again.',
+        'RATE_LIMITED',
+        429
+      );
+      res.headers.set('Retry-After', String(ipLimit.retryAfterSeconds));
+      return res;
+    }
+
+    if (body.customer?.phone) {
+      const normalizedPhone = normalizeBDPhone(String(body.customer.phone));
+      if (normalizedPhone) {
+        const phoneLimit = await checkRateLimit(`checkout:phone:${normalizedPhone}`, 4, 900);
+        if (!phoneLimit.allowed) {
+          const res = apiError(
+            'Multiple orders detected for this phone number. Please wait before placing another.',
+            'RATE_LIMITED',
+            429
+          );
+          res.headers.set('Retry-After', String(phoneLimit.retryAfterSeconds));
+          return res;
+        }
+      }
+    }
+
+    // Server-side attribution extraction for Meta CAPI & TikTok Events API
+    const attribution = {
+      fbp: request.cookies.get('_fbp')?.value || body.attribution?.fbp || '',
+      fbc: request.cookies.get('_fbc')?.value || body.attribution?.fbc || '',
+      ttclid: request.cookies.get('ttclid')?.value || body.attribution?.ttclid || '',
+      utmSource: body.attribution?.utmSource || '',
+      utmMedium: body.attribution?.utmMedium || '',
+      utmCampaign: body.attribution?.utmCampaign || '',
+      clientIp,
+      userAgent: request.headers.get('user-agent') || '',
+    };
+
+    const result = await createOrder({ ...body, attribution });
 
     if (!result.success) {
       return apiError(
@@ -73,6 +120,9 @@ export async function POST(request: NextRequest) {
  */
 export async function GET(request: NextRequest) {
   try {
+    const authCheck = await requireAdminSession(request, ['SUPER_ADMIN', 'ADMIN', 'MODERATOR']);
+    if (!authCheck.authorized) return authCheck.response;
+
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('orderStatus') || searchParams.get('status');
     const page = parseInt(searchParams.get('page') || '1', 10);
@@ -98,6 +148,9 @@ export async function GET(request: NextRequest) {
  */
 export async function PATCH(request: NextRequest) {
   try {
+    const authCheck = await requireAdminSession(request, ['SUPER_ADMIN', 'ADMIN', 'MODERATOR']);
+    if (!authCheck.authorized) return authCheck.response;
+
     const body = await request.json();
     const { orderId, orderNumber, status, orderStatus, updatedBy } = body;
 
@@ -174,6 +227,9 @@ export async function PATCH(request: NextRequest) {
  */
 export async function DELETE(request: NextRequest) {
   try {
+    const authCheck = await requireAdminSession(request, ['SUPER_ADMIN', 'ADMIN']);
+    if (!authCheck.authorized) return authCheck.response;
+
     const { searchParams } = new URL(request.url);
     const orderId = searchParams.get('id') || searchParams.get('orderId');
 

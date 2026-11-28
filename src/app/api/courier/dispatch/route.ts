@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { apiSuccess, apiError } from '@/lib/api-response';
+import { requireAdminSession } from '@/lib/auth-guard';
 import { dispatchOrderToSteadfast } from '@/services/courier.service';
 
 export const dynamic = 'force-dynamic';
@@ -10,6 +11,9 @@ export const dynamic = 'force-dynamic';
  */
 export async function POST(request: NextRequest) {
   try {
+    const authCheck = await requireAdminSession(request, ['SUPER_ADMIN', 'ADMIN', 'MODERATOR']);
+    if (!authCheck.authorized) return authCheck.response;
+
     const body = await request.json();
     const { orderId, orderNumber, operator = 'ADMIN' } = body;
 

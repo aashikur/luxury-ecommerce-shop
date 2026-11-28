@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { apiSuccess, apiError } from '@/lib/api-response';
+import { requireAdminSession } from '@/lib/auth-guard';
 import { getProductsList, createProduct } from '@/services/product.service';
 import { ProductStatus } from '@/types/domain';
 
@@ -67,6 +68,9 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
+    const authCheck = await requireAdminSession(request, ['SUPER_ADMIN', 'ADMIN']);
+    if (!authCheck.authorized) return authCheck.response;
+
     const body = await request.json();
 
     if (!body.title || !body.basePrice || !body.categoryName) {

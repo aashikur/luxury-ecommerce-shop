@@ -8,6 +8,10 @@ import { DeliveryZone, OrderStatus, PaymentMethod } from '@/types/domain';
 import { upsertCustomerOnOrder, updateCustomerDeliveryMetrics } from './customer.service';
 import { validateCoupon, incrementCouponUsage } from './coupon.service';
 import { getProductPrimaryImage, getSafeImageUrl } from '@/lib/utils';
+import {
+  dispatchMetaPurchaseEvent,
+  dispatchTikTokPurchaseEvent,
+} from '@/lib/analytics/capi';
 
 interface CreateOrderInputCustomer {
   name: string;
@@ -45,6 +49,16 @@ export interface CreateOrderInput {
   note?: string;
   status?: OrderStatus;
   idempotencyKey?: string;
+  attribution?: {
+    fbp?: string;
+    fbc?: string;
+    ttclid?: string;
+    utmSource?: string;
+    utmMedium?: string;
+    utmCampaign?: string;
+    clientIp?: string;
+    userAgent?: string;
+  };
   createdBy?: string;
   updatedBy?: string;
 }
@@ -183,6 +197,7 @@ export async function createOrder(input: CreateOrderInput): Promise<OrderService
     note,
     status,
     idempotencyKey,
+    attribution,
     createdBy = 'CUSTOMER',
     updatedBy = 'CUSTOMER',
   } = input;
@@ -343,6 +358,19 @@ export async function createOrder(input: CreateOrderInput): Promise<OrderService
   const newOrder = await Order.create({
     orderNumber,
     idempotencyKey: idempotencyKey || undefined,
+    attribution: {
+      eventId: orderNumber,
+      fbp: attribution?.fbp || '',
+      fbc: attribution?.fbc || '',
+      ttclid: attribution?.ttclid || '',
+      utmSource: attribution?.utmSource || '',
+      utmMedium: attribution?.utmMedium || '',
+      utmCampaign: attribution?.utmCampaign || '',
+      clientIp: attribution?.clientIp || '',
+      userAgent: attribution?.userAgent || '',
+      capiDispatched: false,
+      tiktokDispatched: false,
+    },
     customer: {
       name: customer.name.trim(),
       phone: normalizeBDPhone(customer.phone),
@@ -386,6 +414,47 @@ export async function createOrder(input: CreateOrderInput): Promise<OrderService
     createdBy,
     updatedBy,
   });
+
+  // Non-blocking server-side Meta CAPI & TikTok Events API dispatch
+  const trackingCfg = config?.tracking;
+  const featuresCfg = config?.features;
+  if (trackingCfg) {
+    const capiTasks: Promise<void>[] = [];
+
+    if (featuresCfg?.capiEnabled && trackingCfg.metaPixelId && trackingCfg.metaCapiToken) {
+      capiTasks.push(
+        dispatchMetaPurchaseEvent(newOrder, trackingCfg).then(async (ok) => {
+          if (ok) {
+            await Order.updateOne(
+              { _id: newOrder._id },
+              { $set: { 'attribution.capiDispatched': true } }
+            ).catch(() => {});
+          }
+        })
+      );
+    }
+
+    if (
+      featuresCfg?.tiktokPixelEnabled &&
+      trackingCfg.tiktokPixelId &&
+      trackingCfg.tiktokEventsApiToken
+    ) {
+      capiTasks.push(
+        dispatchTikTokPurchaseEvent(newOrder, trackingCfg).then(async (ok) => {
+          if (ok) {
+            await Order.updateOne(
+              { _id: newOrder._id },
+              { $set: { 'attribution.tiktokDispatched': true } }
+            ).catch(() => {});
+          }
+        })
+      );
+    }
+
+    if (capiTasks.length > 0) {
+      Promise.allSettled(capiTasks).catch(() => {});
+    }
+  }
 
   // Upsert Customer profile in background
   upsertCustomerOnOrder({

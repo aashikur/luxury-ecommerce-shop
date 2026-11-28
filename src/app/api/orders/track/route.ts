@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { apiSuccess, apiError } from '@/lib/api-response';
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { trackOrder } from '@/services/order.service';
 
 export const dynamic = 'force-dynamic';
@@ -10,6 +11,14 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET(request: NextRequest) {
   try {
+    const ip = getClientIp(request);
+    const rl = await checkRateLimit(`track:ip:${ip}`, 20, 300);
+    if (!rl.allowed) {
+      const res = apiError('Too many tracking attempts. Please try again shortly.', 'RATE_LIMITED', 429);
+      res.headers.set('Retry-After', String(rl.retryAfterSeconds));
+      return res;
+    }
+
     const { searchParams } = new URL(request.url);
     const orderNumber = searchParams.get('orderNumber')?.trim();
     const rawPhone = searchParams.get('phone')?.trim() || searchParams.get('phoneLast4')?.trim();

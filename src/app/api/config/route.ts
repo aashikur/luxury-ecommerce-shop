@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { apiSuccess, apiError } from '@/lib/api-response';
+import { requireAdminSession } from '@/lib/auth-guard';
 import {
   getPublicStoreConfig,
   getAdminStoreConfig,
@@ -15,6 +16,11 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const isAdmin = searchParams.get('admin') === 'true';
+
+    if (isAdmin) {
+      const authCheck = await requireAdminSession(request, ['SUPER_ADMIN', 'ADMIN'], { strict: true });
+      if (!authCheck.authorized) return authCheck.response;
+    }
 
     const config = isAdmin
       ? await getAdminStoreConfig()
@@ -36,8 +42,11 @@ export async function GET(request: NextRequest) {
  */
 export async function PUT(request: NextRequest) {
   try {
+    const authCheck = await requireAdminSession(request, ['SUPER_ADMIN', 'ADMIN'], { strict: true });
+    if (!authCheck.authorized) return authCheck.response;
+
     const body = await request.json();
-    const updated = await updateStoreConfig(body, body.updatedBy || 'ADMIN');
+    const updated = await updateStoreConfig(body, authCheck.email || body.updatedBy || 'ADMIN');
 
     return apiSuccess(updated, {
       message: 'Store configuration updated successfully',

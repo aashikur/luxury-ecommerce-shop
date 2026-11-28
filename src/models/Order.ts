@@ -66,6 +66,20 @@ export interface IOrderCourier {
   returnedAt?: Date;
 }
 
+export interface IOrderAttribution {
+  eventId?: string;
+  fbp?: string;
+  fbc?: string;
+  ttclid?: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  clientIp?: string;
+  userAgent?: string;
+  capiDispatched?: boolean;
+  tiktokDispatched?: boolean;
+}
+
 export interface IOrderFinancials {
   subtotal: number;
   deliveryFee: number;
@@ -98,6 +112,7 @@ export interface IOrder extends Document {
   inventoryState: InventoryState;
 
   courier?: IOrderCourier;
+  attribution?: IOrderAttribution;
   isFraudAlert?: boolean;
   customerDeliveryRate?: number;
   notes?: string;
@@ -264,6 +279,20 @@ const OrderSchema = new Schema<IOrder>(
       bookedAt: { type: Date },
       deliveredAt: { type: Date },
       returnedAt: { type: Date },
+    },
+
+    attribution: {
+      eventId: { type: String, default: '' },
+      fbp: { type: String, default: '' },
+      fbc: { type: String, default: '' },
+      ttclid: { type: String, default: '' },
+      utmSource: { type: String, default: '' },
+      utmMedium: { type: String, default: '' },
+      utmCampaign: { type: String, default: '' },
+      clientIp: { type: String, default: '' },
+      userAgent: { type: String, default: '' },
+      capiDispatched: { type: Boolean, default: false },
+      tiktokDispatched: { type: Boolean, default: false },
     },
 
     isFraudAlert: { type: Boolean, default: false },

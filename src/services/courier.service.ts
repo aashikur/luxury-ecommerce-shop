@@ -1,6 +1,7 @@
 import { connectDB } from '@/lib/db';
 import Order from '@/models/Order';
 import StoreConfig from '@/models/StoreConfig';
+import { updateCustomerDeliveryMetrics } from '@/services/customer.service';
 import { revalidatePath } from 'next/cache';
 
 export interface CourierDispatchResult {
@@ -142,5 +143,86 @@ export async function dispatchOrderToSteadfast(
     trackingCode: mockTrackingCode,
     provider: 'STEADFAST (Sandbox)',
     status: 'in_review',
+  };
+}
+
+export interface SteadfastWebhookPayload {
+  consignment_id?: string | number;
+  invoice?: string;
+  status?: string;
+  tracking_message?: string;
+  updated_at?: string;
+}
+
+/**
+ * Processes real-time Steadfast delivery callbacks and updates Order & Customer metrics.
+ */
+export async function processSteadfastWebhook(payload: SteadfastWebhookPayload): Promise<{
+  success: boolean;
+  matched: boolean;
+  orderNumber?: string;
+  newStatus?: string;
+}> {
+  await connectDB();
+
+  const consignmentId = payload.consignment_id ? String(payload.consignment_id).trim() : '';
+  const invoice = payload.invoice ? String(payload.invoice).trim() : '';
+
+  if (!consignmentId && !invoice) {
+    return { success: false, matched: false };
+  }
+
+  const orConditions: Record<string, string>[] = [];
+  if (consignmentId) orConditions.push({ 'courier.consignmentId': consignmentId });
+  if (invoice) orConditions.push({ orderNumber: invoice });
+
+  const order = await Order.findOne({ $or: orConditions });
+  if (!order) {
+    return { success: true, matched: false };
+  }
+
+  const sfStatus = String(payload.status || '').toLowerCase().trim();
+  let mappedStatus = order.orderStatus;
+
+  if (sfStatus === 'delivered' || sfStatus === 'partial_delivered') {
+    mappedStatus = 'DELIVERED';
+  } else if (sfStatus === 'cancelled' || sfStatus === 'returned') {
+    mappedStatus = 'RETURNED';
+  } else if (sfStatus === 'in_review' || sfStatus === 'pending' || sfStatus === 'hold') {
+    mappedStatus = 'SHIPPED';
+  }
+
+  const prevStatus = order.orderStatus;
+  if (order.courier) {
+    order.courier.status = sfStatus || order.courier.status;
+  } else {
+    order.courier = { provider: 'STEADFAST', consignmentId, status: sfStatus };
+  }
+
+  if (mappedStatus === 'DELIVERED') {
+    order.courier.deliveredAt = new Date();
+  } else if (mappedStatus === 'RETURNED') {
+    order.courier.returnedAt = new Date();
+  }
+
+  order.orderStatus = mappedStatus;
+  order.status = mappedStatus;
+  order.updatedBy = 'STEADFAST_WEBHOOK';
+  await order.save();
+
+  if (prevStatus !== mappedStatus && (mappedStatus === 'DELIVERED' || mappedStatus === 'RETURNED')) {
+    await updateCustomerDeliveryMetrics(order.customer.phone, mappedStatus).catch(() => {});
+  }
+
+  try {
+    revalidatePath('/admin/orders', 'page');
+    revalidatePath('/admin', 'page');
+  } catch {}
+
+  return {
+    success: true,
+    matched: true,
+    orderNumber: order.orderNumber,
+    newStatus: mappedStatus,
   };
 }

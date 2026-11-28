@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { uploadToR2, deleteFromR2 } from '@/lib/storage';
+import { requireAdminSession } from '@/lib/auth-guard';
 
 /**
  * ============================================================================
@@ -19,6 +20,9 @@ import { uploadToR2, deleteFromR2 } from '@/lib/storage';
 
 export async function POST(request: NextRequest) {
   try {
+    const authCheck = await requireAdminSession(request, ['SUPER_ADMIN', 'ADMIN']);
+    if (!authCheck.authorized) return authCheck.response;
+
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
 
@@ -82,6 +86,9 @@ export async function POST(request: NextRequest) {
  */
 export async function DELETE(request: NextRequest) {
   try {
+    const authCheck = await requireAdminSession(request, ['SUPER_ADMIN', 'ADMIN']);
+    if (!authCheck.authorized) return authCheck.response;
+
     const { searchParams } = new URL(request.url);
     const key = searchParams.get('key');
 

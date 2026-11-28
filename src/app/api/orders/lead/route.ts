@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { apiSuccess, apiError } from '@/lib/api-response';
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { createOrderLead } from '@/services/order.service';
 
 export const dynamic = 'force-dynamic';
@@ -9,6 +10,14 @@ export const dynamic = 'force-dynamic';
  */
 export async function POST(request: NextRequest) {
   try {
+    const ip = getClientIp(request);
+    const rl = await checkRateLimit(`lead:ip:${ip}`, 15, 900);
+    if (!rl.allowed) {
+      const res = apiError('Too many requests', 'RATE_LIMITED', 429);
+      res.headers.set('Retry-After', String(rl.retryAfterSeconds));
+      return res;
+    }
+
     const body = await request.json();
 
     if (!body.phone) {
