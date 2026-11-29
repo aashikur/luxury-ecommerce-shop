@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { trackAddToCart } from '@/lib/analytics/tracker';
 
 /**
  * ============================================================================
@@ -113,6 +114,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (openDrawer) {
       setIsCartOpen(true);
     }
+
+    trackAddToCart({
+      id: item.sku || item.productId,
+      title: item.title,
+      price: item.price,
+      quantity,
+      variant: item.variantLabel || item.size,
+    });
   };
 
   const removeFromCart = (productId: string, variantKeyOrSize = '') => {

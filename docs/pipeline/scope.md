@@ -367,6 +367,16 @@
   5. **Documentation Synchronization:**
      - Published exhaustive audit and runbook at `docs/15-aurem-production-launch-and-operational-readiness-checklist.md`, linked in `docs/PRODUCTION_CHECKLIST.md` Section 0, and indexed in `docs/00-how-to-notes.md` under Tier 5.
 
+### Task #38: Hybrid Analytics, Meta Pixel + Server CAPI Deduplication, & Auth/Security Hardening
+* **Files Modified/Created:**
+  - `src/lib/analytics/tracker.ts`, `src/components/analytics/AnalyticsProvider.tsx`, `src/app/(storefront)/layout.tsx`
+  - `src/context/CartContext.tsx`, `src/components/storefront/ProductDetailView.tsx`, `src/components/storefront/CartDrawer.tsx`, `src/components/storefront/checkout/CheckoutClientView.tsx`
+  - `src/components/admin/settings/tabs/FeaturesTab.tsx`, `src/middleware.ts`, `docs/16-analytics-meta-pixel-capi-setup.md`
+* **Changes:**
+  - Implemented hybrid GTM / Direct Fast Mode (`lazyOnload`) analytics loader and unified `trackEvent` facade with cross-page `sessionStorage` UTM/`fbclid`/`ttclid` attribution.
+  - Wired full funnel (`PageView`, `ViewContent`, `AddToCart`, `InitiateCheckout`, `Purchase`) with `orderNumber` `eventID` matching server-side Meta CAPI (`Deduplicated` verified in Meta Events Manager).
+  - Enabled `AUTH_GUARD_ENABLED` by default in `src/middleware.ts` and added `tiktokPixelEnabled` toggle in `FeaturesTab.tsx`.
+
 
 ### Task #38: VPS Zero-Downtime Deployment & 100/100 Lighthouse Performance Playbook
 * **Files Modified/Created:**

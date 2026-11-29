@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
   X,
@@ -17,6 +17,11 @@ import {
 } from 'lucide-react';
 import { useCart, getCartItemKey } from '@/context/CartContext';
 import { getSafeImageUrl } from '@/lib/utils';
+import {
+  trackInitiateCheckout,
+  trackPurchase,
+  getAttributionPayload,
+} from '@/lib/analytics/tracker';
 
 interface CartDrawerProps {
   insideDhakaFee?: number;
@@ -61,6 +66,25 @@ export default function CartDrawer({
   } | null>(null);
 
   const [copiedPhone, setCopiedPhone] = useState(false);
+  const hasTrackedCheckoutRef = useRef(false);
+
+  useEffect(() => {
+    if (isCartOpen && cart.length > 0 && !hasTrackedCheckoutRef.current) {
+      hasTrackedCheckoutRef.current = true;
+      trackInitiateCheckout({
+        items: cart.map((i) => ({
+          id: i.sku || i.productId,
+          title: i.title,
+          price: i.price,
+          quantity: i.quantity,
+          variant: i.variantLabel || i.size,
+        })),
+        value: subtotal,
+      });
+    } else if (!isCartOpen) {
+      hasTrackedCheckoutRef.current = false;
+    }
+  }, [isCartOpen, cart, subtotal]);
 
   // Recipient form state (used for smartCheckoutEnabled = true mode)
   const [customerForm, setCustomerForm] = useState({
@@ -216,6 +240,11 @@ export default function CartDrawer({
           paymentMethod,
           trxId: customerForm.trxId.trim().toUpperCase(),
           couponCode: appliedCoupon?.code || undefined,
+          idempotencyKey:
+            typeof crypto !== 'undefined' && crypto.randomUUID
+              ? crypto.randomUUID()
+              : `ck_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          attribution: getAttributionPayload(),
         }),
       });
 
@@ -242,6 +271,19 @@ export default function CartDrawer({
           total: data.data.totalAmount,
           zone: zoneLabel,
           eta,
+        });
+
+        trackPurchase({
+          orderNumber: data.data.orderNumber,
+          totalAmount: data.data.totalAmount,
+          items: cart.map((i) => ({
+            id: i.sku || i.productId,
+            title: i.title,
+            price: i.price,
+            quantity: i.quantity,
+            variant: i.variantLabel || i.size,
+          })),
+          coupon: appliedCoupon?.code,
         });
 
         clearCart();

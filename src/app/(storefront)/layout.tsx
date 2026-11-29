@@ -6,6 +6,7 @@ import TopBar from '@/components/storefront/TopBar';
 import Navbar from '@/components/storefront/Navbar';
 import CartDrawer from '@/components/storefront/CartDrawer';
 import Footer from '@/components/storefront/Footer';
+import AnalyticsProvider from '@/components/analytics/AnalyticsProvider';
 
 export const revalidate = 60;
 
@@ -56,6 +57,7 @@ export default async function StorefrontLayout({
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-zinc-900 selection:bg-zinc-900 selection:text-white">
+      <AnalyticsProvider tracking={config?.tracking} features={config?.features} />
       {/* 1. Global Announcement / Ticker TopBar */}
       <TopBar
         tagline={branding.tagline}

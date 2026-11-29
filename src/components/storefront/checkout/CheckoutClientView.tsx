@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -19,6 +19,11 @@ import {
 } from 'lucide-react';
 import { useCart, getCartItemKey } from '@/context/CartContext';
 import { getSafeImageUrl } from '@/lib/utils';
+import {
+  trackInitiateCheckout,
+  trackPurchase,
+  getAttributionPayload,
+} from '@/lib/analytics/tracker';
 
 interface CheckoutClientViewProps {
   storeName?: string;
@@ -82,6 +87,23 @@ export default function CheckoutClientView({
       : outsideDhakaFee;
 
   const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
+  const hasTrackedCheckoutRef = useRef(false);
+
+  useEffect(() => {
+    if (cart.length > 0 && !hasTrackedCheckoutRef.current) {
+      hasTrackedCheckoutRef.current = true;
+      trackInitiateCheckout({
+        items: cart.map((i) => ({
+          id: i.sku || i.productId,
+          title: i.title,
+          price: i.price,
+          quantity: i.quantity,
+          variant: i.variantLabel || i.size,
+        })),
+        value: subtotal,
+      });
+    }
+  }, [cart, subtotal]);
   const grandTotal = Math.max(0, subtotal - discountAmount + deliveryFee);
 
   const copyBkashNumber = () => {
@@ -134,13 +156,14 @@ export default function CheckoutClientView({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           code: cleanCode,
-          cartTotal: subtotal,
+          subtotal,
+          customerPhone: customerForm.phone.trim() || undefined,
         }),
       });
 
       const data = await res.json();
 
-      if (data.success && data.data?.valid) {
+      if (data.success && data.data) {
         setAppliedCoupon({
           code: data.data.code,
           discountAmount: data.data.discountAmount,
@@ -211,6 +234,11 @@ export default function CheckoutClientView({
           paymentMethod,
           trxId: customerForm.trxId.trim().toUpperCase(),
           couponCode: appliedCoupon?.code || undefined,
+          idempotencyKey:
+            typeof crypto !== 'undefined' && crypto.randomUUID
+              ? crypto.randomUUID()
+              : `ck_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          attribution: getAttributionPayload(),
         }),
       });
 
@@ -219,6 +247,18 @@ export default function CheckoutClientView({
       if (data.success && data.data) {
         const orderNumber = data.data.orderNumber;
         const phone = customerForm.phone.trim();
+        trackPurchase({
+          orderNumber,
+          totalAmount: data.data.totalAmount,
+          items: cart.map((i) => ({
+            id: i.sku || i.productId,
+            title: i.title,
+            price: i.price,
+            quantity: i.quantity,
+            variant: i.variantLabel || i.size,
+          })),
+          coupon: appliedCoupon?.code,
+        });
         clearCart();
         // Immediately route to live consignment tracking & invoice page
         router.push(`/track-order?orderNumber=${encodeURIComponent(orderNumber)}&phone=${encodeURIComponent(phone)}`);

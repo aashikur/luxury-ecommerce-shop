@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Minus, Plus, Ruler, X, Play, Volume2, VolumeX, Check } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { trackViewContent } from '@/lib/analytics/tracker';
 import ProductCard from './ProductCard';
 import type { StockStatus } from '@/models/Product';
 import { getProductPrimaryImage, isVideoUrl } from '@/lib/utils';
@@ -137,6 +138,19 @@ export default function ProductDetailView({
   showroomAddress = 'Banani 11, Dhaka',
 }: ProductDetailProps) {
   const { addToCart } = useCart();
+  const lastViewedIdRef = useRef<string>('');
+
+  useEffect(() => {
+    const prodId = String(product._id || product.slug || '');
+    if (!prodId || lastViewedIdRef.current === prodId) return;
+    lastViewedIdRef.current = prodId;
+    trackViewContent({
+      id: product.sku || prodId,
+      title: product.title,
+      price: Number(product.discountPrice ?? product.basePrice ?? 0),
+      category: product.categoryName || '',
+    });
+  }, [product._id, product.slug, product.sku, product.title, product.discountPrice, product.basePrice, product.categoryName]);
   const [isJustAdded, setIsJustAdded] = useState(false);
 
   const hasVariants = product.hasVariants !== false && (product.variants?.length || 0) > 0;

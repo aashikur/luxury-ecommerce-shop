@@ -195,6 +195,32 @@ export default function FeaturesTab({ config, setConfig }: BaseTabProps) {
             </Select>
           </div>
 
+          {/* TikTok Pixel & Events API */}
+          <div className="p-3.5 rounded-md border border-slate-200 bg-white flex items-center justify-between">
+            <div>
+              <h4 className="text-sm font-semibold text-[#060d11]">TikTok Pixel & Events API</h4>
+              <p className="text-xs text-slate-500">
+                Enables browser TikTok Pixel and server-side CompletePayment events.
+              </p>
+            </div>
+            <Select
+              value={config.features?.tiktokPixelEnabled ? 'true' : 'false'}
+              onChange={(e) =>
+                setConfig({
+                  ...config,
+                  features: {
+                    ...config.features,
+                    tiktokPixelEnabled: e.target.value === 'true',
+                  },
+                })
+              }
+              className="w-32"
+            >
+              <option value="true">Active</option>
+              <option value="false">Disabled</option>
+            </Select>
+          </div>
+
           {/* Google Tag Manager */}
           <div className="p-3.5 rounded-md border border-slate-200 bg-white flex items-center justify-between">
             <div>
