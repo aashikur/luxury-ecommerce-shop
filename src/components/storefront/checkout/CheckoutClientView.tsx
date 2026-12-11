@@ -50,7 +50,7 @@ export default function CheckoutClientView({
   manualBkashNumber = '01700000000',
 }: CheckoutClientViewProps) {
   const router = useRouter();
-  const { cart, subtotal, clearCart, updateQuantity, removeFromCart } = useCart();
+  const { cart, subtotal, clearCart, updateQuantity, removeFromCart, setIsCartOpen } = useCart();
 
   const [deliveryZone, setDeliveryZone] = useState<'INSIDE_DHAKA' | 'DHAKA_SUBURBS' | 'OUTSIDE_DHAKA'>(
     'INSIDE_DHAKA'
