@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
-import { createOrderLead } from '@/services/order.service';
+import { createOrderLead, normalizeBDPhone } from '@/services/order.service';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +22,15 @@ export async function POST(request: NextRequest) {
 
     if (!body.phone) {
       return apiError('Phone number is required for lead capture', 'VALIDATION_ERROR', 400);
+    }
+
+    // Phone-based rate limiting to prevent lead spamming
+    const normalizedPhone = normalizeBDPhone(String(body.phone));
+    if (normalizedPhone) {
+      const phoneRl = await checkRateLimit(`lead:phone:${normalizedPhone}`, 5, 3600);
+      if (!phoneRl.allowed) {
+        return apiError('Too many attempts for this number.', 'RATE_LIMITED', 429);
+      }
     }
 
     const result = await createOrderLead({

@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { Minus, Plus, Ruler, X, Play, Volume2, VolumeX, Check } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { trackViewContent } from '@/lib/analytics/tracker';
@@ -476,7 +477,8 @@ export default function ProductDetailView({
     });
   };
 
-  const handleAdd = (openDrawer: boolean) => {
+  const router = useRouter();
+  const handleAdd = (openDrawer: boolean, redirectToCheckout = false) => {
     if (isOutOfStock) return;
 
     setIsJustAdded(true);
@@ -518,6 +520,10 @@ export default function ProductDetailView({
       quantity,
       openDrawer
     );
+
+    if (redirectToCheckout) {
+      router.push('/checkout');
+    }
   };
 
   const hasSizeChart = Boolean(product.sizeChart && product.sizeChart.length > 0);
@@ -890,7 +896,7 @@ export default function ProductDetailView({
 
           {/* Full-Width Primary ORDER NOW Button */}
           <button
-            onClick={() => handleAdd(true)}
+            onClick={() => handleAdd(false, true)}
             disabled={isOutOfStock}
             style={{ backgroundColor: isOutOfStock ? '#A1A1AA' : accentColor }}
             className="w-full py-3.5 text-xs font-bold uppercase tracking-[0.2em] text-white transition active:scale-[0.97] active:brightness-90 duration-75 hover:opacity-95 cursor-pointer disabled:opacity-40 mb-5 touch-manipulation select-none"

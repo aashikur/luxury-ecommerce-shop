@@ -6,6 +6,7 @@ import Product from '@/models/Product';
 import StoreConfig from '@/models/StoreConfig';
 import { DeliveryZone, OrderStatus, PaymentMethod } from '@/types/domain';
 import { upsertCustomerOnOrder, updateCustomerDeliveryMetrics } from './customer.service';
+import { sendOrderConfirmationSms } from './notification.service';
 import { validateCoupon, incrementCouponUsage } from './coupon.service';
 import { getProductPrimaryImage, getSafeImageUrl } from '@/lib/utils';
 import {

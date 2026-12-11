@@ -50,7 +50,7 @@ export default function CheckoutClientView({
   manualBkashNumber = '01700000000',
 }: CheckoutClientViewProps) {
   const router = useRouter();
-  const { cart, subtotal, clearCart, setIsCartOpen } = useCart();
+  const { cart, subtotal, clearCart, updateQuantity, removeFromCart } = useCart();
 
   const [deliveryZone, setDeliveryZone] = useState<'INSIDE_DHAKA' | 'DHAKA_SUBURBS' | 'OUTSIDE_DHAKA'>(
     'INSIDE_DHAKA'
@@ -73,6 +73,7 @@ export default function CheckoutClientView({
   const [couponCodeInput, setCouponCodeInput] = useState('');
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
+  const [showCouponInput, setShowCouponInput] = useState(false);
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
 
   // Price calculations
@@ -325,11 +326,6 @@ export default function CheckoutClientView({
             <ChevronRight className="w-3 h-3 text-zinc-300" />
             <span className="text-zinc-950 font-bold">Smart Checkout</span>
           </div>
-
-          <div className="flex items-center gap-1.5 text-zinc-600 bg-zinc-100 border border-zinc-200 px-3 py-1 rounded-full text-[11px] font-medium">
-            <Lock className="w-3.5 h-3.5 text-zinc-500" />
-            <span>256-Bit SSL Encrypted Checkout</span>
-          </div>
         </div>
 
         {/* 2-Column Split Grid */}
@@ -341,12 +337,6 @@ export default function CheckoutClientView({
             <form id="main-checkout-form" onSubmit={handlePlaceOrder} className="space-y-8">
               {/* SECTION 1: Contact Information */}
               <div className="space-y-4">
-                <div className="border-b border-zinc-200/80 pb-2">
-                  <h2 className="text-sm sm:text-base font-bold uppercase tracking-wider text-zinc-950">
-                    1. Contact Information
-                  </h2>
-                </div>
-
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-zinc-800 mb-1.5 uppercase tracking-wide">
@@ -363,9 +353,6 @@ export default function CheckoutClientView({
                       }
                       className="w-full px-3.5 py-2.5 bg-zinc-50/50 border border-zinc-300 rounded text-xs font-mono text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950 focus:bg-white transition"
                     />
-                    <span className="text-[11px] text-zinc-400 mt-1 block">
-                      SMS order confirmation & delivery updates will be sent here
-                    </span>
                   </div>
 
                   <div>
@@ -388,12 +375,6 @@ export default function CheckoutClientView({
 
               {/* SECTION 2: Delivery Address */}
               <div className="space-y-4">
-                <div className="border-b border-zinc-200/80 pb-2">
-                  <h2 className="text-sm sm:text-base font-bold uppercase tracking-wider text-zinc-950">
-                    2. Delivery Address
-                  </h2>
-                </div>
-
                 <div className="space-y-4">
                   <div>
                     <label className="block text-xs font-bold text-zinc-800 mb-1.5 uppercase tracking-wide">
@@ -447,12 +428,6 @@ export default function CheckoutClientView({
 
               {/* SECTION 3: 3-Zone Delivery Logistics */}
               <div className="space-y-4">
-                <div className="border-b border-zinc-200/80 pb-2">
-                  <h2 className="text-sm sm:text-base font-bold uppercase tracking-wider text-zinc-950">
-                    3. Shipping Method
-                  </h2>
-                </div>
-
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {/* Inside Dhaka */}
                   <label
@@ -566,12 +541,6 @@ export default function CheckoutClientView({
 
               {/* SECTION 4: Payment Method */}
               <div className="space-y-4">
-                <div className="border-b border-zinc-200/80 pb-2">
-                  <h2 className="text-sm sm:text-base font-bold uppercase tracking-wider text-zinc-950">
-                    4. Payment Method
-                  </h2>
-                </div>
-
                 <div className="space-y-3">
                   {/* COD Option */}
                   <label
@@ -595,13 +564,7 @@ export default function CheckoutClientView({
                           Cash on Delivery (COD)
                         </span>
                       </div>
-                      <span className="text-[11px] font-semibold text-zinc-700 bg-zinc-100 px-2 py-0.5 rounded">
-                        Pay upon receipt
-                      </span>
                     </div>
-                    <p className="text-xs text-zinc-500 mt-2 pl-6">
-                      Pay with cash directly to the courier delivery agent upon package arrival at your door.
-                    </p>
                   </label>
 
                   {/* Manual bKash Option */}
@@ -626,9 +589,6 @@ export default function CheckoutClientView({
                           bKash Send Money / Merchant
                         </span>
                       </div>
-                      <span className="text-[11px] font-semibold text-pink-700 bg-pink-50 px-2 py-0.5 rounded">
-                        Fast Verification
-                      </span>
                     </div>
 
                     {paymentMethod === 'MANUAL_BKASH' && (
@@ -724,13 +684,7 @@ export default function CheckoutClientView({
                 Order Summary ({cart.reduce((sum, item) => sum + item.quantity, 0)} {cart.length === 1 ? 'Item' : 'Items'})
               </h3>
               {/* 1-Click Access to Bag / Cart Drawer */}
-              <button
-                type="button"
-                onClick={() => setIsCartOpen(true)}
-                className="text-xs text-zinc-600 hover:text-zinc-950 font-semibold underline underline-offset-4 cursor-pointer transition active:scale-95 active:opacity-60 duration-75 touch-manipulation select-none"
-              >
-                Edit Bag
-              </button>
+
             </div>
 
             {/* Line Items List with Image 2 Thumbnail Bubble Badge */}
@@ -772,9 +726,36 @@ export default function CheckoutClientView({
                           {item.variantLabel}
                         </p>
                       )}
-                      <p className="text-[11px] text-zinc-400 mt-0.5">
-                        Qty: {item.quantity} × ৳{item.price.toLocaleString()}
-                      </p>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <div className="inline-flex items-center border border-zinc-200 rounded bg-white">
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(item.productId, itemKey, -1)}
+                            className="px-1.5 py-0.5 text-zinc-600 hover:text-zinc-950 cursor-pointer transition active:scale-90 touch-manipulation"
+                            aria-label="Decrease quantity"
+                          >
+                            -
+                          </button>
+                          <span className="px-2 py-0.5 text-[11px] font-mono font-semibold text-zinc-900">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(item.productId, itemKey, 1)}
+                            className="px-1.5 py-0.5 text-zinc-600 hover:text-zinc-950 cursor-pointer transition active:scale-90 touch-manipulation"
+                            aria-label="Increase quantity"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(item.productId, itemKey)}
+                          className="text-[11px] text-zinc-400 hover:text-red-600 cursor-pointer transition"
+                        >
+                          Remove
+                        </button>
+                      </div>
                     </div>
 
                     {/* Item Total */}
@@ -806,6 +787,14 @@ export default function CheckoutClientView({
                     Remove
                   </button>
                 </div>
+              ) : !showCouponInput ? (
+                <button
+                  type="button"
+                  onClick={() => setShowCouponInput(true)}
+                  className="text-xs font-medium text-zinc-600 hover:text-zinc-950 underline underline-offset-4 cursor-pointer transition"
+                >
+                  Have a coupon?
+                </button>
               ) : (
                 <form onSubmit={handleApplyCoupon} className="flex gap-2">
                   <input

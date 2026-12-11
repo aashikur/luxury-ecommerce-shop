@@ -1,6 +1,7 @@
 import { connectDB } from '@/lib/db';
 import Order from '@/models/Order';
 import StoreConfig from '@/models/StoreConfig';
+import { sendCourierHandoverSms } from '@/services/notification.service';
 import { updateCustomerDeliveryMetrics } from '@/services/customer.service';
 import { revalidatePath } from 'next/cache';
 
@@ -86,6 +87,12 @@ export async function dispatchOrderToSteadfast(
         order.updatedBy = operator;
         await order.save();
 
+        sendCourierHandoverSms(
+          order.customer.phone,
+          order.orderNumber,
+          trackingCode
+        ).catch((err) => console.warn('Courier handover SMS error:', err));
+
         try {
           revalidatePath('/admin/orders', 'page');
           revalidatePath('/admin', 'page');
@@ -131,6 +138,12 @@ export async function dispatchOrderToSteadfast(
   order.status = 'SHIPPED';
   order.updatedBy = operator;
   await order.save();
+
+  sendCourierHandoverSms(
+    order.customer.phone,
+    order.orderNumber,
+    mockTrackingCode
+  ).catch((err) => console.warn('Courier handover SMS error:', err));
 
   try {
     revalidatePath('/admin/orders', 'page');
