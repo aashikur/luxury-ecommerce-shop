@@ -141,7 +141,7 @@ export default function ProductCard({
           price: effectivePrice,
         },
         1,
-        true // opens drawer
+        false // add silently without opening drawer
       );
     } else {
       // Regular product (single SKU)
@@ -157,7 +157,7 @@ export default function ProductCard({
           price: activePrice,
         },
         1,
-        true // opens drawer
+        false // add silently without opening drawer
       );
     }
   };
